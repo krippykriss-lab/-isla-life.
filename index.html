@@ -2,168 +2,561 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ISLA LIFE — Prototipo 0.1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071d32">
+
+<title>Isla Life | Tu vida, tu isla</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bc9d8;font-family:Arial,sans-serif}
-  #hud{position:fixed;top:14px;left:14px;z-index:5;color:white;text-shadow:0 2px 5px #17313b}
-  #brand{font-size:22px;font-weight:900;letter-spacing:2px}
-  #sub{font-size:11px;letter-spacing:1.5px;margin-top:3px}
-  #help{position:fixed;right:14px;top:14px;z-index:5;background:#102b36bb;color:#fff;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.5}
-  #status{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:5;background:#102b36cc;color:white;padding:8px 13px;border-radius:20px;font-size:12px;white-space:nowrap}
-  #cross{position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffffff88;transform:translate(-50%,-50%);pointer-events:none}
-  #mobile{display:none;position:fixed;bottom:58px;left:18px;z-index:6;gap:6px}
-  .key{width:48px;height:48px;border:1px solid #ffffff88;border-radius:12px;background:#123746aa;color:#fff;font-size:20px}
-  #rightKeys{position:fixed;bottom:58px;right:18px;z-index:6;display:none;gap:8px}
-  @media(max-width:700px){#help{font-size:10px;max-width:135px}#mobile,#rightKeys{display:flex}.key{width:43px;height:43px}}
-  canvas{display:block}
+*{
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
+}
+
+body{
+ background:#071d32;
+ color:white;
+ font-family:Arial,sans-serif;
+ overflow-x:hidden;
+ min-height:100vh;
+}
+
+/* ESCENARIO */
+
+#intro{
+ position:relative;
+ min-height:100vh;
+ overflow:hidden;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ text-align:center;
+ background:linear-gradient(
+  180deg,
+  #102c54 0%,
+  #e77c70 43%,
+  #ffb46f 57%,
+  #087d91 75%,
+  #042c43 100%
+ );
+}
+
+.sun{
+ position:absolute;
+ width:145px;
+ height:145px;
+ border-radius:50%;
+ background:radial-gradient(circle,#fff5bd,#ffd078 65%,#ff9c69);
+ top:27%;
+ left:50%;
+ transform:translate(-50%,-50%);
+ box-shadow:0 0 65px #ffca8c;
+ animation:sunGlow 5s infinite alternate;
+}
+
+@keyframes sunGlow{
+ from{box-shadow:0 0 40px #ffd18c}
+ to{box-shadow:0 0 95px #ffb36d}
+}
+
+/* NUBES */
+
+.cloud{
+ position:absolute;
+ width:150px;
+ height:38px;
+ background:#ffffff35;
+ border-radius:50px;
+ filter:blur(3px);
+ animation:cloudMove 35s linear infinite;
+}
+
+.cloud:before,
+.cloud:after{
+ content:"";
+ position:absolute;
+ background:inherit;
+ border-radius:50%;
+}
+
+.cloud:before{
+ width:65px;
+ height:65px;
+ left:25px;
+ top:-30px;
+}
+
+.cloud:after{
+ width:75px;
+ height:75px;
+ right:20px;
+ top:-38px;
+}
+
+.cloud.one{top:15%;left:-180px}
+.cloud.two{top:31%;left:-250px;animation-duration:48s;animation-delay:-15s}
+.cloud.three{top:10%;left:-220px;animation-duration:55s;animation-delay:-30s}
+
+@keyframes cloudMove{
+ from{transform:translateX(-200px)}
+ to{transform:translateX(calc(100vw + 400px))}
+}
+
+/* MAR */
+
+.ocean{
+ position:absolute;
+ bottom:0;
+ width:100%;
+ height:34%;
+ background:linear-gradient(#087d91,#03445b 65%,#022c42);
+}
+
+.wave{
+ position:absolute;
+ width:200%;
+ height:80px;
+ left:-50%;
+ border-radius:45%;
+ background:#7ce7e650;
+ animation:waveMove 9s linear infinite;
+}
+
+.wave:nth-child(1){top:5%;animation-duration:10s}
+.wave:nth-child(2){top:25%;opacity:.4;animation-duration:13s;animation-direction:reverse}
+.wave:nth-child(3){top:48%;opacity:.25;animation-duration:16s}
+
+@keyframes waveMove{
+ from{transform:translateX(0) rotate(0deg)}
+ to{transform:translateX(15%) rotate(5deg)}
+}
+
+/* ISLA */
+
+.island{
+ position:absolute;
+ bottom:27%;
+ left:-5%;
+ width:110%;
+ height:160px;
+ background:linear-gradient(#123d37,#092d2d);
+ border-radius:50% 50% 0 0;
+ box-shadow:0 -15px 40px #183d3c;
+}
+
+/* PALMERAS */
+
+.palm{
+ position:absolute;
+ bottom:27%;
+ width:170px;
+ height:250px;
+ transform-origin:bottom center;
+ animation:palmWind 4s ease-in-out infinite alternate;
+}
+
+.palm.left{
+ left:1%;
+ transform:scale(1.2);
+}
+
+.palm.right{
+ right:0;
+ transform:scale(.9);
+ animation-delay:-2s;
+}
+
+.palm svg{
+ width:100%;
+ height:100%;
+ overflow:visible;
+}
+
+@keyframes palmWind{
+ from{rotate:-2deg}
+ to{rotate:3deg}
+}
+
+/* PERSONAJE */
+
+.logo-area{
+ position:relative;
+ z-index:5;
+ width:90%;
+ max-width:550px;
+ margin-top:-30px;
+ animation:appear 2s ease;
+}
+
+@keyframes appear{
+ from{opacity:0;transform:translateY(30px)}
+ to{opacity:1;transform:translateY(0)}
+}
+
+.logo{
+ font-size:clamp(42px,10vw,76px);
+ font-weight:1000;
+ letter-spacing:5px;
+ color:white;
+ text-shadow:0 5px 0 #06485b,0 10px 30px #001c36;
+}
+
+.logo span{
+ color:#ffdc9d;
+}
+
+.slogan{
+ font-size:15px;
+ letter-spacing:4px;
+ margin-top:8px;
+ text-shadow:0 2px 8px #003;
+}
+
+.loading{
+ width:230px;
+ height:6px;
+ background:#ffffff55;
+ border-radius:20px;
+ margin:35px auto 12px;
+ overflow:hidden;
+}
+
+.loading-bar{
+ width:0;
+ height:100%;
+ background:#ffe1a0;
+ border-radius:20px;
+ animation:loading 5s ease forwards;
+}
+
+@keyframes loading{
+ to{width:100%}
+}
+
+.loading-text{
+ font-size:11px;
+ letter-spacing:3px;
+ color:#fff;
+}
+
+/* CREDITOS */
+
+.credits{
+ position:absolute;
+ z-index:6;
+ bottom:18px;
+ left:0;
+ width:100%;
+ text-align:center;
+ font-size:11px;
+ color:#ffffffcc;
+ line-height:1.8;
+}
+
+.credits a{
+ color:#ffe1a0;
+ text-decoration:none;
+}
+
+/* ACCESO */
+
+#access{
+ display:none;
+ min-height:100vh;
+ padding:35px 18px;
+ align-items:center;
+ justify-content:center;
+ background:
+ radial-gradient(circle at top,#176a78,#071d32 65%);
+}
+
+.card{
+ width:100%;
+ max-width:400px;
+ background:#102b40ee;
+ border:1px solid #ffffff22;
+ padding:30px;
+ border-radius:22px;
+ box-shadow:0 20px 60px #0008;
+}
+
+.card h1{
+ text-align:center;
+ font-size:32px;
+ margin-bottom:5px;
+}
+
+.card .subtitle{
+ text-align:center;
+ color:#a9c4d5;
+ margin-bottom:25px;
+}
+
+.card h3{margin-bottom:15px}
+
+input,button{
+ width:100%;
+ padding:15px;
+ margin:8px 0;
+ border-radius:10px;
+ border:0;
+ font-size:16px;
+}
+
+input{
+ background:#eaf2f7;
+ color:#102b40;
+}
+
+button{
+ background:#16b9a5;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.secondary{background:#24475e}
+
+#message{
+ text-align:center;
+ font-size:14px;
+ margin-top:12px;
+ line-height:1.5;
+}
+
+.hidden{display:none}
+
+.back{
+ background:transparent;
+ color:#b8d5df;
+}
+
+@media(max-width:480px){
+ .palm{width:125px;height:210px}
+ .palm.left{left:-10px}
+ .palm.right{right:-10px}
+ .sun{width:110px;height:110px}
+ .logo{letter-spacing:2px}
+ .slogan{font-size:11px;letter-spacing:2px}
+}
 </style>
 </head>
+
 <body>
-<div id="hud"><div id="brand">ISLA LIFE</div><div id="sub">UN MUNDO VIRTUAL CUBANO</div></div>
-<div id="help">WASD / flechas: moverse<br>Ratón: mirar<br>Espacio: saltar<br>Explora el Malecón</div>
-<div id="cross"></div>
-<div id="status">Prototipo 0.1 · La Habana · Exploración libre</div>
-<div id="mobile">
-  <button class="key" data-k="w" style="position:absolute;left:49px;top:-48px">▲</button>
-  <button class="key" data-k="a">◀</button><button class="key" data-k="s">▼</button><button class="key" data-k="d">▶</button>
-</div>
-<div id="rightKeys"><button class="key" id="jump">⤒</button></div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bcbdc);
-scene.fog = new THREE.Fog(0x9bcbdc, 55, 150);
-const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, 0.1, 250);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
+<section id="intro">
 
-scene.add(new THREE.HemisphereLight(0xdaf4ff,0x78604a,2.0));
-const sun=new THREE.DirectionalLight(0xfff0cf,2.3); sun.position.set(-25,45,25); sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-70; sun.shadow.camera.right=70; sun.shadow.camera.top=70; sun.shadow.camera.bottom=-70; scene.add(sun);
+ <div class="sun"></div>
 
-const mat=(color,roughness=0.9)=>new THREE.MeshStandardMaterial({color,roughness});
-const concrete=mat(0xb9b4a6), roadmat=mat(0x42474a), sand=mat(0xd8c7a1), sea=mat(0x279bb0), white=mat(0xf0e9d8);
-function box(w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
-function ground(w,d,material,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),material);m.rotation.x=-Math.PI/2;m.position.set(x,0,z);m.receiveShadow=true;scene.add(m);return m}
+ <div class="cloud one"></div>
+ <div class="cloud two"></div>
+ <div class="cloud three"></div>
 
-ground(180,180,concrete,0,0);
-ground(180,26,roadmat,0,0);
-ground(180,34,sea,0,-31);
-ground(180,4,sand,0,-15);
-ground(180,3,white,0,-17.7);
-// road markings
-for(let x=-85;x<90;x+=12) box(5,.025,.18,mat(0xe7dfc7),x,.025,0);
-// seawall and promenade
-box(180,1.1,1.1,mat(0xe3d6bd),0,.55,-16.5);
-ground(180,7,mat(0xc9b99b),0,-20.5);
-for(let x=-86;x<90;x+=8){box(.18,.5,.18,white,x,.65,-16.5)}
+ <div class="ocean">
+  <div class="wave"></div>
+  <div class="wave"></div>
+  <div class="wave"></div>
+ </div>
 
-// Buildings: colorful Havana facades on both sides of the street
-const colors=[0xe2b45d,0xd86f58,0x83aaa0,0xe6d7b8,0x9babc0,0xd5a1a0,0xb9bd83];
-function building(x,z,w,h,color){
- const wall=mat(color), trim=mat(0xf1e5cb), dark=mat(0x34434a), door=mat(0x684b39);
- box(w,h,w*.62,wall,x,h/2,z);
- box(w+.35,.28,w*.68,trim,x,h+.12,z);
- // windows and balcony-like ledges
- const count=Math.max(2,Math.floor(w/2.5));
- for(let row=0;row<Math.floor((h-1)/2.5);row++){
-  for(let i=0;i<count;i++){
-   const wx=x-w/2+(i+.5)*w/count;
-   box(.72,1.05,.08,dark,wx,1.5+row*2.35,z-(w*.31)-.05);
-   box(.86,.09,.2,trim,wx,1.0+row*2.35,z-(w*.31)-.08);
-   box(.08,1.1,.12,trim,wx-.4,1.5+row*2.35,z-(w*.31)-.08);
+ <div class="island"></div>
+
+ <!-- PALMERA IZQUIERDA -->
+ <div class="palm left">
+ <svg viewBox="0 0 180 260">
+  <path d="M85 260 Q65 160 91 55" stroke="#60432b" stroke-width="13" fill="none"/>
+  <path d="M91 55 Q35 5 5 65 Q50 30 91 55" fill="#145b43"/>
+  <path d="M91 55 Q140 -5 175 42 Q125 25 91 55" fill="#176b49"/>
+  <path d="M91 55 Q160 55 168 115 Q125 73 91 55" fill="#207a50"/>
+  <path d="M91 55 Q75 -15 110 2 Q115 32 91 55" fill="#176b49"/>
+  <path d="M91 55 Q20 65 18 125 Q55 78 91 55" fill="#207a50"/>
+  <path d="M91 55 Q45 -5 38 15 Q57 40 91 55" fill="#258253"/>
+  <circle cx="91" cy="55" r="9" fill="#70482b"/>
+ </svg>
+ </div>
+
+ <!-- PALMERA DERECHA -->
+ <div class="palm right">
+ <svg viewBox="0 0 180 260">
+  <path d="M85 260 Q105 160 91 55" stroke="#60432b" stroke-width="13" fill="none"/>
+  <path d="M91 55 Q35 5 5 65 Q50 30 91 55" fill="#145b43"/>
+  <path d="M91 55 Q140 -5 175 42 Q125 25 91 55" fill="#176b49"/>
+  <path d="M91 55 Q160 55 168 115 Q125 73 91 55" fill="#207a50"/>
+  <path d="M91 55 Q75 -15 110 2 Q115 32 91 55" fill="#176b49"/>
+  <path d="M91 55 Q20 65 18 125 Q55 78 91 55" fill="#207a50"/>
+  <circle cx="91" cy="55" r="9" fill="#70482b"/>
+ </svg>
+ </div>
+
+ <div class="logo-area">
+  <div class="logo">ISLA <span>LIFE</span></div>
+  <div class="slogan">TU VIDA. TU ISLA. TU HISTORIA.</div>
+
+  <div class="loading">
+   <div class="loading-bar"></div>
+  </div>
+
+  <div class="loading-text">PREPARANDO TU MUNDO...</div>
+ </div>
+
+ <div class="credits">
+  CREADOR: CRISTHIAN ALEJANDRO VÁZQUEZ CANO<br>
+  WhatsApp: <a href="https://wa.me/5355863517">+53 55863517</a><br>
+  Email: <a href="mailto:Alejandroyunior1107@gmail.com">Alejandroyunior1107@gmail.com</a><br>
+  © 2026 ISLA LIFE
+ </div>
+
+</section>
+
+<section id="access">
+
+ <div class="card">
+
+  <h1>🏝️ ISLA LIFE</h1>
+  <p class="subtitle">Tu vida. Tu isla. Tu historia.</p>
+
+  <div id="login">
+   <h3>Iniciar sesión</h3>
+
+   <input id="email" type="email" placeholder="Correo electrónico">
+   <input id="password" type="password" placeholder="Contraseña">
+
+   <button onclick="login()">ENTRAR</button>
+   <button class="secondary" onclick="showRegister()">CREAR CUENTA</button>
+   <button class="secondary" onclick="recover()">RECUPERAR CONTRASEÑA</button>
+  </div>
+
+  <div id="register" class="hidden">
+   <h3>Crear personaje</h3>
+
+   <input id="username" placeholder="Nombre de usuario">
+   <input id="newEmail" type="email" placeholder="Correo electrónico">
+   <input id="newPassword" type="password" placeholder="Contraseña">
+
+   <button onclick="register()">CREAR MI CUENTA</button>
+   <button class="secondary" onclick="showLogin()">VOLVER</button>
+  </div>
+
+  <div id="message"></div>
+
+ </div>
+
+</section>
+
+<script>
+const SUPABASE_URL =
+"https://rzizqdpuymsahigcoxft.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_klvUXryd9ZKeYY-HbjRbxQ_Jfcl_1o9";
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+/* PANTALLA DE BIENVENIDA */
+
+setTimeout(()=>{
+ document.getElementById("intro").style.display="none";
+ document.getElementById("access").style.display="flex";
+},5500);
+
+/* MENSAJES */
+
+function msg(text){
+ document.getElementById("message").textContent=text;
+}
+
+/* CAMBIAR PANTALLAS */
+
+function showRegister(){
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("register").classList.remove("hidden");
+ msg("");
+}
+
+function showLogin(){
+ document.getElementById("register").classList.add("hidden");
+ document.getElementById("login").classList.remove("hidden");
+ msg("");
+}
+
+/* REGISTRO */
+
+async function register(){
+
+ const username=document.getElementById("username").value.trim();
+ const email=document.getElementById("newEmail").value.trim();
+ const password=document.getElementById("newPassword").value;
+
+ if(!/^[a-zA-Z0-9_]{3,20}$/.test(username)){
+  return msg("Nombre de usuario inválido. Usa 3-20 letras, números o _.");
+ }
+
+ if(password.length<8){
+  return msg("La contraseña debe tener al menos 8 caracteres.");
+ }
+
+ if(!email){
+  return msg("Escribe tu correo electrónico.");
+ }
+
+ msg("Creando tu cuenta...");
+
+ const {error}=await db.auth.signUp({
+  email,
+  password,
+  options:{
+   data:{username:username.toLowerCase()}
   }
+ });
+
+ if(error) return msg(error.message);
+
+ msg("¡Cuenta creada! Revisa tu correo para confirmar el registro.");
+}
+
+/* INICIO DE SESIÓN */
+
+async function login(){
+
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ msg("Iniciando sesión...");
+
+ const {error}=await db.auth.signInWithPassword({
+  email,
+  password
+ });
+
+ if(error) return msg(error.message);
+
+ msg("¡Bienvenido a Isla Life!");
+}
+
+/* RECUPERAR CONTRASEÑA */
+
+async function recover(){
+
+ const email=document.getElementById("email").value.trim();
+
+ if(!email){
+  return msg("Escribe primero tu correo electrónico.");
  }
- box(1.1,2,.1,door,x,.98,z-(w*.31)-.07);
+
+ const {error}=await db.auth.resetPasswordForEmail(email,{
+  redirectTo:location.origin+location.pathname
+ });
+
+ if(error) return msg(error.message);
+
+ msg("Te enviamos un enlace para recuperar tu contraseña.");
 }
-for(let i=0;i<11;i++){
- let x=-72+i*14.4;
- building(x,18,10,8+(i%3)*2,colors[i%colors.length]);
- building(x,-1,9,7+(i%4)*1.5,colors[(i+3)%colors.length]);
-}
-// corner shop
-building(-8,17,12,7,0xe5c36e);
-box(7,.8,.3,mat(0x3a8b88),-8,4.2,13.8);
-const signCanvas=document.createElement('canvas'); signCanvas.width=512; signCanvas.height=128;
-const ctx=signCanvas.getContext('2d');ctx.fillStyle='#267d79';ctx.fillRect(0,0,512,128);ctx.fillStyle='white';ctx.font='bold 62px Arial';ctx.textAlign='center';ctx.fillText('TIENDA',256,83);
-const signTex=new THREE.CanvasTexture(signCanvas);const sign=new THREE.Mesh(new THREE.PlaneGeometry(6.8,1.7),new THREE.MeshBasicMaterial({map:signTex}));sign.position.set(-8,4.2,13.62);scene.add(sign);
-
-// Palm trees along promenade and street
-function palm(x,z){
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,5,7),mat(0x8b6845));trunk.position.set(x,2.5,z);trunk.castShadow=true;scene.add(trunk);
- const leafmat=mat(0x287b49);
- for(let i=0;i<7;i++){
-  const a=i*Math.PI*2/7;
-  const leaf=new THREE.Mesh(new THREE.ConeGeometry(.42,4,5),leafmat);
-  leaf.position.set(x+Math.cos(a)*1.15,5.1,z+Math.sin(a)*1.15);
-  leaf.rotation.z=-Math.PI/2+Math.cos(a)*.5;leaf.rotation.x=Math.sin(a)*.65;leaf.castShadow=true;scene.add(leaf);
- }
- const crown=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),mat(0x397b45));crown.position.set(x,5,z);scene.add(crown);
-}
-for(let x=-82;x<85;x+=12){palm(x,-22);if(x%24===0)palm(x,8)}
-
-// Classic car parked on street
-const carmat=mat(0x2e7890), tire=mat(0x202326), glass=mat(0x9bc6ce);
-function wheel(x,z){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,16),tire);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);w.castShadow=true;scene.add(w)}
-box(4.2,.75,1.8,carmat,17,.85,4);
-box(2.2,.85,1.55,glass,17,1.55,4);
-for(const x of [15.7,18.3]){wheel(x,3.05);wheel(x,4.95)}
-box(.18,.25,.25,mat(0xf5e6b4),19.12,.95,3.2);
-
-// Player avatar, simple stylized 3D person
-const player=new THREE.Group();scene.add(player);
-const skin=mat(0xb97850), shirt=mat(0xe7e0d0), pants=mat(0x344b65), hair=mat(0x292321), shoes=mat(0x252525);
-const torso=new THREE.Mesh(new THREE.BoxGeometry(.85,1.05,.42),shirt);torso.position.y=1.65;torso.castShadow=true;player.add(torso);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),skin);head.position.y=2.42;head.castShadow=true;player.add(head);
-const haircap=new THREE.Mesh(new THREE.SphereGeometry(.35,16,8,0,Math.PI*2,0,Math.PI/2),hair);haircap.position.y=2.55;player.add(haircap);
-const legs=[];
-for(const x of [-.23,.23]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.3,.85,.34),pants);leg.position.set(x,.72,0);leg.castShadow=true;player.add(leg);legs.push(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.34,.18,.5),shoes);foot.position.set(x,.2,.08);player.add(foot)}
-for(const x of [-.55,.55]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.23,.9,.25),skin);arm.position.set(x,1.65,0);arm.castShadow=true;player.add(arm)}
-player.position.set(0,0,5);
-
-// Camera follow
-let yaw=0, pitch=.22, dragging=false, lastX=0,lastY=0;
-camera.position.set(0,4,11);
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.requestPointerLock?.()}});
-document.addEventListener('pointerlockchange',()=>{dragging=document.pointerLockElement===renderer.domElement});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=Math.max(-.25,Math.min(.8,pitch+e.movementY*.002))}});
-renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){lastX=e.touches[0].clientX;lastY=e.touches[0].clientY}},{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length){let t=e.touches[0];if(t.clientX>innerWidth*.38){yaw-=(t.clientX-lastX)*.006;pitch=Math.max(-.2,Math.min(.8,pitch+(t.clientY-lastY)*.003))}lastX=t.clientX;lastY=t.clientY}},{passive:true});
-
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')jump()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true},{passive:false});b.addEventListener('touchend',()=>keys[k]=false)});
-document.getElementById('jump').addEventListener('touchstart',e=>{e.preventDefault();jump()},{passive:false});
-let vy=0,onGround=true,walkTime=0;
-function jump(){if(onGround){vy=7;onGround=false}}
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
- const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
- const moving=forward!==0||side!==0;
- if(moving){
-  const speed=6*dt, fx=-Math.sin(yaw), fz=-Math.cos(yaw), rx=Math.cos(yaw), rz=-Math.sin(yaw);
-  player.position.x+=(fx*forward+rx*side)*speed;
-  player.position.z+=(fz*forward+rz*side)*speed;
-  player.rotation.y=Math.atan2(fx*forward+rx*side,fz*forward+rz*side);
-  walkTime+=dt*10;legs[0].rotation.x=Math.sin(walkTime)*.55;legs[1].rotation.x=-Math.sin(walkTime)*.55;
- }else{legs.forEach(l=>l.rotation.x*=.8)}
- player.position.x=THREE.MathUtils.clamp(player.position.x,-86,86);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-27,27);
- vy-=18*dt;player.position.y+=vy*dt;if(player.position.y<=0){player.position.y=0;vy=0;onGround=true}
- const target=new THREE.Vector3(player.position.x,player.position.y+1.45,player.position.z);
- const dist=8.5, horiz=Math.cos(pitch)*dist;
- camera.position.set(target.x+Math.sin(yaw)*horiz,target.y+Math.sin(pitch)*dist+2.2,target.z+Math.cos(yaw)*horiz);
- camera.lookAt(target);
- renderer.render(scene,camera);
-}
-animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
+
 </body>
 </html>
